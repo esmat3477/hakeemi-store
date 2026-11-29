@@ -84,7 +84,9 @@
     const s = String(v == null ? '' : v).replace(/[\s\-().]/g, '')
       .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
       .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-    return /^\+?\d{7,15}$/.test(s) ? s : '';
+    if (!/^\+?\d{7,15}$/.test(s)) return '';
+    const af = /^(?:\+|00)93(\d{9})$/.exec(s);
+    return af ? '0' + af[1] : s;
   }
   const PAYMENTS = ['cash', 'hesabpay'];
   function reserved(db, productId) {
@@ -111,7 +113,7 @@
         id: uid(),
         name,
         category: text(b.category, 60),
-        unit: text(b.unit, 20) || 'pcs',
+        unit: text(b.unit, 20),
         buyPrice: num(b.buyPrice),
         sellPrice: num(b.sellPrice),
         stock: num(b.stock),
@@ -129,7 +131,7 @@
       const next = {
         name,
         category: text(b.category, 60),
-        unit: text(b.unit, 20) || 'pcs',
+        unit: text(b.unit, 20),
         buyPrice: num(b.buyPrice),
         sellPrice: num(b.sellPrice),
         stock: num(b.stock, { min: -1e12 })
@@ -138,7 +140,9 @@
       return p;
     },
     deleteProduct(db, id) {
-      db.products.splice(indexOf(db.products, id), 1);
+      const i = indexOf(db.products, id);
+      if (reserved(db, id) > 0) throw UserError('err_product_in_order');
+      db.products.splice(i, 1);
     },
 
     addSale(db, b) {
@@ -286,6 +290,8 @@
         if (q > 0) agg.set(String(it.productId), (agg.get(String(it.productId)) || 0) + q);
       }
       if (!agg.size) throw UserError('err_cart_empty');
+      const open = db.orders.filter((o) => o.customerId === cust.id && (o.status === 'new' || o.status === 'ready')).length;
+      if (open >= 5) throw UserError('err_too_many_orders');
       const items = [];
       for (const [pid, qty] of agg) {
         const p = db.products.find((x) => x.id === pid);
@@ -354,7 +360,8 @@
       purchases: db.purchases,
       expenses: db.expenses,
       orders: db.orders,
-      customers: db.customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone, createdAt: c.createdAt }))
+      customers: db.customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone, createdAt: c.createdAt })),
+      lastBackupAt: db.lastBackupAt || null
     };
   }
 
@@ -393,7 +400,7 @@
     const id = (v) => text(v, 64) || uid();
     const ts = (v) => text(v, 40);
     db.products = data.products.map((p) => ({
-      id: id(p.id), name: text(p.name) || '?', category: text(p.category, 60), unit: text(p.unit, 20) || 'pcs',
+      id: id(p.id), name: text(p.name) || '?', category: text(p.category, 60), unit: text(p.unit, 20),
       buyPrice: n0(p.buyPrice), sellPrice: n0(p.sellPrice), stock: n0(p.stock), createdAt: ts(p.createdAt),
       image: typeof p.image === 'string' && p.image.length < 3e6 && /^(\/img\/|data:image\/)/.test(p.image) ? p.image : ''
     }));

@@ -124,7 +124,9 @@ html[dir="rtl"] .back-btn svg { transform: scaleX(-1); }
 .ok-line { display: flex; align-items: center; gap: 6px; color: var(--green); font-size: 14px; }
 
 /* placeholder picture */
-.ph { display: grid; place-items: center; font-weight: 800; font-size: 1.4em; user-select: none; }
+.ph { display: grid !important; place-items: center; font-weight: 800; line-height: 1; user-select: none; }
+.pimg.ph { font-size: 64px; }
+.tile-img.ph { font-size: 40px; }
 
 /* ---------- forms ---------- */
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
@@ -208,6 +210,8 @@ table.data .acts { text-align: end; white-space: nowrap; }
 .empty { padding: 28px 10px; text-align: center; color: var(--muted); font-size: 14.5px; }
 .empty.small { padding: 18px 8px; }
 .more { text-align: center; padding: 10px; font-size: 13px; color: var(--muted); }
+.notice.row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+.notice.row span { flex: 1; }
 .notice { background: var(--amber-soft); border: 1px solid #fcd34d; color: #92400e; padding: 12px 16px; border-radius: 14px; margin: 10px 0; font-weight: 600; }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
@@ -378,7 +382,7 @@ table.data .acts { text-align: end; white-space: nowrap; }
 .shop-foot { text-align: center; color: var(--muted); font-size: 13.5px; padding: 10px 20px 110px; }
 
 /* ---------- toast ---------- */
-#toast { position: fixed; inset-inline: 0; top: 74px; margin: 0 auto; width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.2); opacity: 0; transform: translateY(-10px); transition: .2s; pointer-events: none; z-index: 50; }
+#toast { position: fixed; inset-inline: 0; bottom: 92px; margin: 0 auto; width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.2); opacity: 0; transform: translateY(10px); transition: .2s; pointer-events: none; z-index: 50; }
 #toast.show { opacity: 1; transform: none; }
 #toast.err { background: var(--red); }
 
@@ -400,6 +404,7 @@ table.data .acts { text-align: end; white-space: nowrap; }
   .shell { padding: 0 12px 96px; }
   .topbar { padding: 8px 12px; }
   .brand-sub, .hide-sm { display: none; }
+  .brand-name { white-space: normal; font-size: 14.5px; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .chip { padding: 0 12px; }
   .card { padding: 14px; }
   .today { grid-template-columns: 1fr 1fr; }

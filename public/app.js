@@ -84,7 +84,11 @@
       err_product_gone: 'A product in this order no longer exists', err_order_state: 'This order cannot be changed now',
       err_orders_closed: 'The shop is not taking online orders right now', err_phone: 'Write a correct phone number',
       err_phone_exists: 'This phone number already has an account. Use “I have an account”.',
-      server_error: 'Something went wrong. Please try again.', offline: 'No connection to the server', unauthorized: 'Please sign in again'
+      server_error: 'Something went wrong. Please try again.', offline: 'No connection to the server', unauthorized: 'Please sign in again',
+      unit_pcs: 'pcs', err_product_in_order: 'This product is in an open order. Finish or cancel that order first.',
+      err_too_many_orders: 'You already have 5 open orders. Please wait until the shop handles them.',
+      err_setup_code: 'Wrong setup code', setup_code: 'Setup code', backup_never: 'You have never downloaded a backup.',
+      backup_due: 'Your last backup was {n} days ago.', backup_now: 'Download backup now', version: 'Version {v}'
     },
     fa: {
       tagline: 'پول و موجودی دکان', home: 'خانه', sell: 'فروش', orders: 'فرمایش‌ها', products: 'اجناس', purchases: 'خرید جنس',
@@ -161,7 +165,11 @@
       err_product_gone: 'یکی از اجناس این فرمایش دیگر موجود نیست', err_order_state: 'این فرمایش حالا تغییر کرده نمی‌تواند',
       err_orders_closed: 'دکان فعلاً فرمایش آنلاین قبول نمی‌کند', err_phone: 'شماره تلفن درست بنویسید',
       err_phone_exists: 'با این شماره قبلاً حساب ساخته شده. «حساب دارم» را بزنید.',
-      server_error: 'مشکلی پیش آمد. لطفاً دوباره امتحان کنید.', offline: 'به سرور وصل نمی‌شود', unauthorized: 'لطفاً دوباره وارد شوید'
+      server_error: 'مشکلی پیش آمد. لطفاً دوباره امتحان کنید.', offline: 'به سرور وصل نمی‌شود', unauthorized: 'لطفاً دوباره وارد شوید',
+      unit_pcs: 'دانه', err_product_in_order: 'این جنس در یک فرمایش باز است. اول آن فرمایش را تمام یا لغو کنید.',
+      err_too_many_orders: 'شما ۵ فرمایش باز دارید. لطفاً صبر کنید تا دکان آن‌ها را آماده کند.',
+      err_setup_code: 'کد راه‌اندازی اشتباه است', setup_code: 'کد راه‌اندازی', backup_never: 'شما هنوز نسخه پشتیبان دانلود نکرده‌اید.',
+      backup_due: 'آخرین نسخه پشتیبان {n} روز پیش بود.', backup_now: 'همین حالا دانلود کنید', version: 'نسخه {v}'
     }
   };
   const EXPENSE_CATS = ['rent', 'salaries', 'electricity', 'transport', 'taxes', 'maintenance', 'supplies', 'other'];
@@ -181,6 +189,7 @@
     return s;
   }
   const catLabel = (c) => (EXPENSE_CATS.includes(c) ? t('cat_' + c) : c);
+  const U = (u) => esc(u === 'pcs' ? t('unit_pcs') : (u || ''));
 
   // ================= state =================
   const OWNER_VIEWS = ['home', 'sell', 'orders', 'products', 'purchases', 'expenses', 'settings'];
@@ -355,12 +364,12 @@
   }
   function productOptions(selected) {
     return `<option value="">${t('choose_product')}</option>` + state.data.products.slice().sort(byName).map((p) =>
-      `<option value="${esc(p.id)}" ${p.id === selected ? 'selected' : ''}>${esc(p.name)} · ${qtyFmt(p.stock)} ${esc(p.unit)}</option>`).join('');
+      `<option value="${esc(p.id)}" ${p.id === selected ? 'selected' : ''}>${esc(p.name)} · ${qtyFmt(p.stock)} ${U(p.unit)}</option>`).join('');
   }
   function stockBadge(p) {
-    if (p.stock <= 0) return `<span class="badge out">${qtyFmt(p.stock)} ${esc(p.unit)}</span>`;
-    if (p.stock <= state.data.settings.lowStock) return `<span class="badge low">${qtyFmt(p.stock)} ${esc(p.unit)}</span>`;
-    return `${qtyFmt(p.stock)} <span class="unit">${esc(p.unit)}</span>`;
+    if (p.stock <= 0) return `<span class="badge out">${qtyFmt(p.stock)} ${U(p.unit)}</span>`;
+    if (p.stock <= state.data.settings.lowStock) return `<span class="badge low">${qtyFmt(p.stock)} ${U(p.unit)}</span>`;
+    return `${qtyFmt(p.stock)} <span class="unit">${U(p.unit)}</span>`;
   }
   function demoBar() {
     if (!DEMO) return '';
@@ -430,6 +439,7 @@
       <section class="actions">
         ${action('sell', 'act_sell', 'green')}${action('orders', 'act_orders', 'blue')}${action('purchases', 'act_buy', 'purple')}${action('expenses', 'act_expense', 'amber')}${action('products', 'act_products', 'teal')}
       </section>
+      ${backupNotice()}
       <h2 class="section-title">${I.chart}${t('reports')}</h2>
       ${periodBar()}
       <section class="kpis">
@@ -443,7 +453,7 @@
       <section class="grid2">
         <div class="card span2">
           <div class="card-h"><h3>${t('chart_pl')}</h3><span class="muted">${r.bucket === 'day' ? t('by_day') : t('by_month')}</span></div>
-          <div class="chart-box tall"><canvas id="ch-pl"></canvas></div>
+          ${r.revenue || r.expenses || r.purchases ? '<div class="chart-box tall"><canvas id="ch-pl"></canvas></div>' : empty(t('no_sales'))}
         </div>
         <div class="card"><div class="card-h"><h3>${t('chart_exp')}</h3></div>
           ${r.byCategory.length ? '<div class="chart-box"><canvas id="ch-exp"></canvas></div>' : empty(t('no_expenses'))}</div>
@@ -461,9 +471,17 @@
           </table></div>
         <div class="card"><div class="card-h"><h3>${t('low_stock')} ${st.low.length ? `<span class="count">${st.low.length}</span>` : ''}</h3></div>
           ${!state.data.products.length ? empty(t('no_products_yet')) : st.low.length ? `<div class="low-list">${st.low.slice(0, 12).map((p) =>
-            `<div class="low-item ${p.stock <= 0 ? 'out' : ''}">${pimg(p, 'low-img')}<span>${esc(p.name)}</span><b>${p.stock <= 0 ? t('out') : qtyFmt(p.stock) + ' ' + esc(p.unit)}</b></div>`).join('')}</div>` : `<div class="ok-line">${I.check} ${t('low_none')}</div>`}
+            `<div class="low-item ${p.stock <= 0 ? 'out' : ''}">${pimg(p, 'low-img')}<span>${esc(p.name)}</span><b>${p.stock <= 0 ? t('out') : qtyFmt(p.stock) + ' ' + U(p.unit)}</b></div>`).join('')}</div>` : `<div class="ok-line">${I.check} ${t('low_none')}</div>`}
         </div>
       </section>`;
+  }
+
+  function backupNotice() {
+    if (DEMO || !state.data.products.length) return '';
+    const last = state.data.lastBackupAt ? Date.parse(state.data.lastBackupAt) : 0;
+    const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
+    if (days !== null && days < 7) return '';
+    return `<div class="notice row">${I.refresh}<span>${days === null ? t('backup_never') : t('backup_due', { n: days })}</span><button class="btn primary" type="button" data-action="backup">${t('backup_now')}</button></div>`;
   }
 
   function chartBase(extra) {
@@ -808,6 +826,7 @@
           <label class="btn file-btn">${t('restore_backup')}<input type="file" accept=".json,application/json" data-action="restore"></label>
         </div>
         <p class="muted">${t('n_products', { n: state.data.products.length })} · ${t('n_sales', { n: state.data.sales.length })} · ${t('n_customers', { n: state.data.customers.length })}</p>
+        <p class="muted">${t('version', { v: (state.status && state.status.version) || '2.0.0' })}</p>
       </div>
     </section>`;
   }
@@ -822,6 +841,7 @@
       <div class="auth-top"><span class="logo big">${I.logo}</span>${langBtn()}</div>
       <div><h1>${needsSetup ? t('setup_title') : esc(name)}</h1><p>${needsSetup ? t('setup_hint') : t('login_hint')}</p></div>
       ${needsSetup ? field(t('store_name'), `<input name="storeName" maxlength="80" value="${esc(name)}" required>`) : ''}
+      ${needsSetup && state.status && state.status.setupCode ? field(t('setup_code'), '<input name="setupCode" autocomplete="off" required>') : ''}
       ${field(t('password'), `<input name="password" type="password" autocomplete="${needsSetup ? 'new-password' : 'current-password'}" ${needsSetup ? 'minlength="6"' : ''} required autofocus>`)}
       ${needsSetup ? field(t('confirm_password'), '<input name="confirm" type="password" autocomplete="new-password" minlength="6" required>') : ''}
       <button class="btn primary big" type="submit">${needsSetup ? t('create') : t('sign_in')}</button>
@@ -899,7 +919,7 @@
         <div class="pimg-wrap">${pimg(p, 'pimg')}${out ? `<span class="sold">${t('out')}</span>` : ''}</div>
         <div class="pbody">
           <div class="pname">${esc(p.name)}</div>
-          <div class="pprice">${money(p.price)}<span class="punit"> / ${esc(p.unit)}</span></div>
+          <div class="pprice">${money(p.price)}${p.unit ? `<span class="punit"> / ${U(p.unit)}</span>` : ''}</div>
           ${inCart ? stepper('c', p.id, inCart) : `<button type="button" class="btn add" data-cadd="${esc(p.id)}" ${out || !st.ordersOpen ? 'disabled' : ''}>${I.plus}${t('add')}</button>`}
         </div>
       </div>`;
@@ -922,7 +942,7 @@
       <div class="cart-layout">
         <section class="card">
           <h2 class="h2">${t('your_cart')}</h2>
-          <div class="lines">${lines.map((l) => `<div class="line">${pimg(l.p, 'line-img')}<div class="line-main"><div class="line-name">${esc(l.p.name)}</div><div class="muted">${money(l.p.price)} / ${esc(l.p.unit)}</div></div>${stepper('c', l.p.id, l.qty)}<div class="line-total">${money(l.qty * l.p.price)}</div></div>`).join('')}</div>
+          <div class="lines">${lines.map((l) => `<div class="line">${pimg(l.p, 'line-img')}<div class="line-main"><div class="line-name">${esc(l.p.name)}</div><div class="muted">${money(l.p.price)}${l.p.unit ? ' / ' + U(l.p.unit) : ''}</div></div>${stepper('c', l.p.id, l.qty)}<div class="line-total">${money(l.qty * l.p.price)}</div></div>`).join('')}</div>
           <div class="cart-total"><span>${t('total')}</span><b>${money(total)}</b></div>
         </section>
         <section class="card">
@@ -965,7 +985,7 @@
       <h1>${t('order_received')}</h1>
       <p>${t('order_next')}</p>
       <div class="order-big">#${o.no}</div>
-      ${state.shop.store.mapUrl ? `<a class="btn map-btn" href="${esc(state.shop.store.mapUrl)}" target="_blank" rel="noopener noreferrer">${I.pin}${t('show_map')}${state.shop.store.address ? ' · <bdi>' + esc(state.shop.store.address) + '</bdi>' : ''}</a>` : ''}
+      ${state.shop.store.mapUrl ? `<a class="btn map-btn" href="${esc(state.shop.store.mapUrl)}" target="_blank" rel="noopener noreferrer">${I.pin}${t('show_map')}</a>${state.shop.store.address ? `<p class="muted"><bdi>${esc(state.shop.store.address)}</bdi></p>` : ''}` : ''}
       ${o.payment === 'cash' ? `<div class="pay-note">${I.cash}<div>${t('pay_cash_on_pickup', { total: money(o.total) })}</div></div>` : hpBlock(o)}
       <div class="row-btns"><button class="btn" type="button" data-sview="orders">${t('my_orders')}</button><button class="btn primary" type="button" data-sview="browse">${t('continue_shopping')}</button></div>
     </section></div>`;
@@ -1178,6 +1198,7 @@
         a.download = 'hakeemi-store-backup-' + Core.today() + '.json';
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        if (state.mode === 'owner') { state.data.lastBackupAt = new Date().toISOString(); rerender(); }
       } catch (e) { toast(errText(e), true); }
     } else if (action === 'place-order') {
       el.disabled = true;
@@ -1265,7 +1286,7 @@
     if (!p) { out.innerHTML = ''; return; }
     const qty = Number(form.elements.qty.value) || 0;
     const cost = form.elements.unitCost.value === '' ? p.buyPrice : Number(form.elements.unitCost.value) || 0;
-    out.innerHTML = `${t('total')}: <b>${money(qty * cost)}</b> · ${t('in_stock', { n: qtyFmt(p.stock), unit: esc(p.unit) })}`;
+    out.innerHTML = `${t('total')}: <b>${money(qty * cost)}</b> · ${t('in_stock', { n: qtyFmt(p.stock), unit: U(p.unit) })}`;
   }
 
   async function refreshMyOrders(show) {
@@ -1276,7 +1297,26 @@
     } catch (e) { if (show) toast(errText(e), true); }
   }
 
-  // ---------- polling: new orders for the owner ----------
+  // ---------- sounds & polling ----------
+  let audioCtx = null;
+  document.addEventListener('pointerdown', () => { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { /* no sound */ } }, { once: true });
+  function beep() {
+    if (!audioCtx) return;
+    try {
+      [0, 0.22].forEach((delay) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+        const t0 = audioCtx.currentTime + delay;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+        o.start(t0); o.stop(t0 + 0.2);
+      });
+    } catch (_) { /* ignore */ }
+  }
+  // customers: keep "My orders" fresh while it is open
+  setInterval(() => {
+    if (!DEMO && state.mode === 'shop' && state.sview === 'orders' && state.me && !document.hidden) refreshMyOrders(false);
+  }, 30000);
+
   function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
   function startPolling() {
     stopPolling();
@@ -1293,7 +1333,7 @@
           const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
           if (!typing && ['home', 'orders'].includes(state.view)) rerender();
           else { const tab = app.querySelector('[data-view="orders"].tab'); if (tab) { let dot = tab.querySelector('.dot'); if (!dot) { dot = document.createElement('b'); dot.className = 'dot'; tab.appendChild(dot); } dot.textContent = st.newOrders; } }
-          if (grew) toast(t('new_order_toast'));
+          if (grew) { toast(t('new_order_toast')); beep(); }
         }
       } catch (_) { /* offline: try again later */ }
     }, 30000);

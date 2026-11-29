@@ -12,6 +12,8 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const IMG_DIR = path.join(DATA_DIR, 'images');
 const SESSION_DAYS = 30;
+const VERSION = require('./package.json').version;
+const SETUP_CODE = process.env.SETUP_CODE || '';
 
 fs.mkdirSync(IMG_DIR, { recursive: true });
 
@@ -219,13 +221,13 @@ async function handleApi(req, res, url) {
   const mutating = m !== 'GET' && m !== 'HEAD';
   // JSON-only writes: browsers cannot send these cross-site without CORS approval (CSRF protection)
   if (mutating && !/^application\/json/i.test(req.headers['content-type'] || '')) throw httpErr(415, 'json_required');
-  const body = mutating ? await readBody(req) : {};
+  const body = mutating ? await readBody(req, p === '/api/restore' ? 80 * 1024 * 1024 : undefined) : {};
 
   if (p === '/api/status' && m === 'GET') {
     const owner = isAuthed(req);
     const c = getCustomer(req);
     return sendJson(res, 200, {
-      setup: !!db.auth, owner, storeName: db.settings.storeName,
+      setup: !!db.auth, owner, storeName: db.settings.storeName, version: VERSION, setupCode: !db.auth && !!SETUP_CODE,
       customer: c ? { id: c.id, name: c.name, phone: c.phone } : null,
       newOrders: owner ? db.orders.filter((o) => o.status === 'new').length : undefined
     });
@@ -234,6 +236,9 @@ async function handleApi(req, res, url) {
 
   // ----- customers -----
   if (p === '/api/c/signup' && m === 'POST') {
+    const sip = 'signup:' + clientIp(req);
+    if (tooMany(sip)) throw httpErr(429, 'err_too_many');
+    recordFail(sip); // counts sign-ups: at most 10 per 15 minutes from one address
     const pw = String(body.password || '');
     if (pw.length < 4) throw httpErr(400, 'err_pin_short');
     const c = core.ops.addCustomer(db, body);
@@ -276,6 +281,7 @@ async function handleApi(req, res, url) {
   }
   if (p === '/api/setup' && m === 'POST') {
     if (db.auth) throw httpErr(409, 'already_setup');
+    if (SETUP_CODE && String(body.setupCode || '') !== SETUP_CODE) throw httpErr(403, 'err_setup_code');
     const pw = String(body.password || '');
     if (pw.length < 6) throw httpErr(400, 'err_password_short');
     db.auth = hashPassword(pw);
@@ -311,6 +317,8 @@ async function handleApi(req, res, url) {
   if (p === '/api/backup' && m === 'GET') {
     const images = {};
     for (const pr of db.products) { const d = imageAsDataUrl(pr.image); if (d) images[pr.id] = d; }
+    db.lastBackupAt = new Date().toISOString();
+    saveDb();
     return sendJson(res, 200, Object.assign(core.exportData(db), { images }));
   }
   if (p === '/api/restore' && m === 'POST') {
@@ -354,7 +362,7 @@ const server = http.createServer(async (req, res) => {
   let url;
   try { url = new URL(req.url, 'http://localhost'); } catch (_) { return sendJson(res, 400, { error: 'bad_request' }); }
   try {
-    if (url.pathname === '/healthz') return sendJson(res, 200, { ok: true });
+    if (url.pathname === '/healthz') return sendJson(res, 200, { ok: true, version: VERSION });
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
     if (url.pathname.startsWith('/img/')) return serveImage(req, res, url.pathname);
     if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error: 'method_not_allowed' });
