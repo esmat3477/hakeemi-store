@@ -1,0 +1,14 @@
+{
+  "name": "hakeemi-general-store",
+  "version": "1.0.0",
+  "description": "Hakeemi General Store: stock, sales, purchases, expenses and profit/loss reports",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}
